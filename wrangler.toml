@@ -1,0 +1,13 @@
+name = "ga4zero"
+main = "src/index.js"
+compatibility_date = "2025-03-18"
+
+kv_namespaces = [
+{ binding = "IPINFO_CACHE", id = "466c3d95b41a4d41b9061ed48b0f80ec" }
+]
+[assets]
+directory = "./public/"
+binding = "ASSETS"
+
+[observability.logs]
+enabled = true

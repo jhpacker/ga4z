@@ -1,0 +1,106 @@
+<script src="https://cdn.jsdelivr.net/npm/@analytics-debugger/ga4mp@latest/dist/ga4mp.umd.min.js"></script>
+<script src="https://ga4minus.jason-1d0.workers.dev/ga4mp.min.js" async></script>
+
+<script>
+  // Initialize an agent at application startup, once per page/app.
+  const botdPromise = import('https://ga4minus.jason-1d0.workers.dev/botd.esm.js').then((Botd) => Botd.load())
+  // Get detection results when you need them.
+  botdPromise
+      .then((botd) => botd.detect())
+      .then((result) => console.log(result))
+      .catch((error) => console.error(error))
+</script>
+
+<script>
+// using David Vallejo's ga4mp super-simplified ga4 recording script
+// https://ga4mp.dev/#/options
+
+// we make and send our own GA4-style client_id value with each request rather than using a cookie
+// this allows this to work in an iframe
+// Create a 10-digit numeric session ID from salt, domain, IP, and user agent, then append unixtime
+// the 2nd part of the cid will change each day at midnight, effectively daily session rotation.
+  
+function createSessionId(salt, domain, ip, userAgent) {
+  var str = salt + domain + ip + userAgent;
+
+  // FNV-1a hash initialization -- FNV is good here since it's fast and doesn't require external Crytpo lib like SHA256 would
+  var hash = 2166136261;
+  var i, charCode;
+
+  for (i = 0; i < str.length; i++) {
+    charCode = str.charCodeAt(i);
+    hash ^= charCode;
+    // FNV-1a: multiply hash by FNV prime (2^24 + 2^8 + 0x93)
+    // Using shifts/adds for efficiency and ES5-compatibility
+    hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+  }
+
+  // Force unsigned 32-bit
+  hash = hash >>> 0;
+
+  // Convert to string
+  var hashStr = String(hash);
+
+  // Pad to 10 digits (leading zeros if needed)
+  var sessionId = ('0000000000' + hashStr).slice(-10);
+
+  return sessionId;
+
+}
+
+function getMidnightTodayUnixTime() {
+  var now = new Date();
+  
+  // Create new Date object at 00:00:00 (midnight) for today's local date
+  var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  
+  // Convert to Unix time in seconds
+  var timestamp = Math.floor(midnight.getTime() / 1000);
+  
+  return timestamp;
+}
+
+var salt = 'NaCl'; // this could be anything, but it's not high security at all since it's saved client-side
+var domain = window.location.hostname; // Get the hostname of the current page
+var userAgent = navigator.userAgent;
+var midnightTimestamp = getMidnightTodayUnixTime();
+var GID = 'G-V7B4XVVE72';
+
+(async () => {
+    try {
+      // Validate required variables exist
+      if (!GID) throw new Error('GID is not defined');
+      if (!salt) throw new Error('salt is not defined');
+      if (!domain) throw new Error('domain is not defined');
+      if (!userAgent) throw new Error('userAgent is not defined');
+      if (!midnightTimestamp) throw new Error('midnightTimestamp is not defined');
+
+      // First, fetch IP data from Worker
+      const response = await fetch('https://ga4minus.jason-1d0.workers.dev/');
+      const ipData = await response.json();
+  
+      const sessionId = createSessionId(salt, domain, ipData.ip, userAgent);
+      const client_id = sessionId + "." + midnightTimestamp;
+      
+      console.log("domain:" + domain + " ip: " + ipData.ip + " ua: " + userAgent);
+      var ga4track = ga4mp(GID, { client_id: client_id });
+      ga4track.trackEvent('page_view', {});
+      
+    } catch (err) {
+      console.error('Error initializing GA4MP:', err);
+    }
+})();
+
+  
+
+
+
+  
+
+
+  
+
+  
+
+</script>
+

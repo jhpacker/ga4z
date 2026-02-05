@@ -1,0 +1,8 @@
+# Cloudflare Worker configuration
+# Copy this file to .dev.vars and update with your values
+
+# Your GA4 measurement ID
+GA4_ID=G-XXXXXXXXXX
+
+# Salt for session ID generation (change this to a random string)
+SALT=your-random-salt-here 
